@@ -98,6 +98,8 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
 .pbox { position: fixed; inset: 0; z-index: 30; background: rgba(12, 11, 9, 0.95); display: flex; align-items: center; justify-content: center; }
 .pbox[hidden] { display: none; }
 .pbox img { max-width: calc(100vw - 32px); max-height: calc(100vh - 150px); object-fit: contain; border-radius: 6px; touch-action: pan-y; user-select: none; -webkit-user-drag: none; }
+.pload { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--ink); font-size: 22px; background: var(--panel); padding: 14px 22px; border-radius: 12px; }
+.pload[hidden] { display: none; }
 .pbar { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--ink); font-size: 20px; line-height: 1.5; padding: 0 16px; }
 .pbar b { font-family: var(--f-display); font-size: 24px; }
 .pbar small { display: block; font-size: 15px; color: var(--ink-soft); }
@@ -137,6 +139,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
 
 <div class="hint" id="hint">按住拖曳可以四處看；點地上的標籤走到下一個房間；點相機看完工照</div>
 <div class="pbox" id="pbox" role="dialog" aria-modal="true" aria-label="完工照" hidden>
+  <div class="pload" id="pLoad">照片載入中…</div>
   <img id="pImg" alt="">
   <div class="pbar"><b id="pCap"></b>　<span id="pNum"></span><small>實景攝影，和 3D 圖不一定完全相同</small></div>
   <button type="button" class="pnav prev" id="pPrev" aria-label="上一張">‹</button>
@@ -248,15 +251,28 @@ function PHOTO(div, i) {
 }
 const pbox = document.getElementById('pbox'), pImg = document.getElementById('pImg');
 let pSet = 0, pAt = 0, pBack = null;
+const pLoad = document.getElementById('pLoad');
+pImg.addEventListener('load', () => { pLoad.hidden = true; pImg.style.visibility = 'visible'; });
+pImg.addEventListener('error', () => { if (pImg.getAttribute('src')) { pLoad.hidden = false; pLoad.textContent = '照片載入失敗，請按關閉再點一次'; } });
 function showPhoto() {
-  const set = PHOTOS[pSet]; pImg.src = set.imgs[pAt];
+  const set = PHOTOS[pSet];
+  pLoad.textContent = '照片載入中…'; pLoad.hidden = false; pImg.style.visibility = 'hidden';
+  pImg.src = set.imgs[pAt];
+  if (pImg.complete && pImg.naturalWidth) { pLoad.hidden = true; pImg.style.visibility = 'visible'; }
   pImg.alt = '完工照：' + set.label + '（第 ' + (pAt + 1) + ' 張）';
   document.getElementById('pCap').textContent = set.label;
   document.getElementById('pNum').textContent = set.imgs.length > 1 ? (pAt + 1) + ' / ' + set.imgs.length : '';
   document.getElementById('pPrev').hidden = document.getElementById('pNext').hidden = set.imgs.length < 2;
   for (const u of set.imgs) { const im = new Image(); im.src = u; }
 }
-function openPhotos(i) { pSet = i; pAt = 0; pBack = document.activeElement; showPhoto(); pbox.hidden = false; document.getElementById('pClose').focus(); }
+// 全螢幕時只看得到全螢幕那一塊（360 畫面），照片框要搬進去，不然點了會被藏起來像卡住
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+function placeBox() { const host = fsEl() || document.body; if (pbox.parentNode !== host) host.appendChild(pbox); }
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, placeBox);
+// 照片框在 360 容器裡面，觸控／滑鼠事件若往上傳，360 的拖曳程式會搶走，關閉鈕與換張就按不動（手機上的「卡住」）
+for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'wheel', 'dblclick'])
+  pbox.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+function openPhotos(i) { pSet = i; pAt = 0; pBack = document.activeElement; placeBox(); showPhoto(); pbox.hidden = false; document.getElementById('pClose').focus(); }
 function closePhotos() { pbox.hidden = true; pImg.removeAttribute('src'); if (pBack && pBack.focus) pBack.focus(); }
 function stepPhoto(d) { const n = PHOTOS[pSet].imgs.length; pAt = (pAt + d + n) % n; showPhoto(); }
 document.getElementById('pClose').onclick = closePhotos;
