@@ -77,6 +77,12 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
 .scalebar { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); margin-top: 8px; font-variant-numeric: tabular-nums; }
 .scalebar i { display: block; height: 6px; border: 2px solid var(--ink-soft); border-top: 0; }
 .map[data-closed="true"] { display: none; }
+/* 隱藏標籤：只收起 360 上的「走到○○」「完工照」浮動標籤；底下房間列照常可以換房間 */
+#pano.nolabel .pill, #pano.nolabel .cam { display: none; }
+.label-toggle { position: fixed; z-index: 6; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  min-height: 50px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 500 18px var(--f-ui); cursor: pointer; }
+.label-toggle[aria-pressed="true"] { background: var(--brass); color: var(--brass-ink); border-color: var(--brass); font-weight: 700; }
+.label-toggle:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 .map-toggle { position: fixed; z-index: 6; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   min-height: 50px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 500 18px var(--f-ui); }
 
@@ -137,6 +143,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
   <div class="scalebar"><i style="width:7.62%"></i>1 公尺</div>
 </section>
 
+<button class="label-toggle" id="labelToggle" type="button" aria-pressed="false">隱藏標籤</button>
 <div class="hint" id="hint">按住拖曳可以四處看；點地上的標籤走到下一個房間；點相機看完工照</div>
 <div class="pbox" id="pbox" role="dialog" aria-modal="true" aria-label="完工照" hidden>
   <div class="pload" id="pLoad">照片載入中…</div>
@@ -298,6 +305,17 @@ const map = document.getElementById('map'), tog = document.getElementById('mapTo
 function setMap(open) { map.dataset.closed = String(!open); tog.textContent = open ? '收起平面圖' : '平面圖'; tog.setAttribute('aria-expanded', String(open)); }
 setMap(innerWidth >= 1000 && innerHeight >= 650);
 tog.onclick = () => setMap(map.dataset.closed === 'true');
+// 隱藏標籤：預設顯示；選擇會記在這台裝置（localStorage 不能用時照常運作，只是不記）
+const panoEl = document.getElementById('pano'), labBtn = document.getElementById('labelToggle');
+function setLabels(hide) {
+  panoEl.classList.toggle('nolabel', hide);
+  labBtn.textContent = hide ? '顯示標籤' : '隱藏標籤';
+  labBtn.setAttribute('aria-pressed', String(hide));
+  try { localStorage.setItem('gisNoLabel', hide ? '1' : '0'); } catch (e) {}
+}
+labBtn.onclick = () => setLabels(!panoEl.classList.contains('nolabel'));
+let savedLab = null; try { savedLab = localStorage.getItem('gisNoLabel'); } catch (e) {}
+setLabels(savedLab === '1');
 </script>
 
 </body>
