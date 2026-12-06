@@ -337,6 +337,19 @@ function setLabels(hide) {
 labBtn.onclick = () => setLabels(!panoEl.classList.contains('nolabel'));
 let savedLab = null; try { savedLab = localStorage.getItem('gisNoLabel'); } catch (e) {}
 setLabels(savedLab === '1');
+// 全螢幕只會顯示 360 畫面，所以標題、房間列、平面圖按鈕一起帶進全螢幕；手機支援時進全螢幕就鎖成橫向，離開再解鎖
+const uiHome = [document.querySelector('.head'), document.getElementById('rooms'), document.getElementById('labelToggle'), document.getElementById('mapToggle'), document.getElementById('map')].filter(Boolean);
+function placeUI() {
+  const host = document.fullscreenElement || document.webkitFullscreenElement || null;
+  for (const el of uiHome) { const want = host || document.body; if (el.parentNode !== want) want.appendChild(el); }
+  const o = screen.orientation;
+  if (!o) return;
+  try {
+    if (host && o.lock) o.lock('landscape').catch(() => {});
+    else if (!host && o.unlock) o.unlock();
+  } catch (e) {}
+}
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, placeUI);
 </script>
 
 </body>
