@@ -77,6 +77,12 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
 .scalebar { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); margin-top: 8px; font-variant-numeric: tabular-nums; }
 .scalebar i { display: block; height: 6px; border: 2px solid var(--ink-soft); border-top: 0; }
 .map[data-closed="true"] { display: none; }
+/* 隱藏標籤：只收起 360 上的「走到○○」「完工照」浮動標籤；底下房間列照常可以換房間 */
+#pano.nolabel .pill, #pano.nolabel .cam { display: none; }
+.label-toggle { position: fixed; z-index: 6; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  min-height: 50px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 500 18px var(--f-ui); cursor: pointer; }
+.label-toggle[aria-pressed="true"] { background: var(--brass); color: var(--brass-ink); border-color: var(--brass); font-weight: 700; }
+.label-toggle:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 .map-toggle { position: fixed; z-index: 6; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   min-height: 50px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 500 18px var(--f-ui); }
 
@@ -90,6 +96,27 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
 .hint { position: fixed; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--panel); border-radius: 12px;
   padding: 12px 18px; font-size: 18px; pointer-events: none; transition: opacity .6s; }
 
+/* 手機橫向（高度不到 500px）：標題與按鈕縮小、提示隱藏，把畫面留給環景；直向不受影響 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .head { top: 8px; left: max(8px, env(safe-area-inset-left, 0px)); max-width: min(300px, calc(100vw - 80px)); padding: 8px 12px; border-radius: 12px; }
+  .logo { height: 30px; margin: 0 0 4px -2px; }
+  .eyebrow { display: none; }
+  .case { font-size: 21px; }
+  .now { font-size: 15px; margin-top: 0; }
+  .mode { margin-top: 6px; gap: 6px; }
+  .mode button { min-height: 36px; font-size: 15px; padding: 0 10px; }
+  .hint { display: none; }
+  .rooms { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .rooms button { min-height: 44px; font-size: 16px; padding: 0 16px; }
+  .label-toggle, .map-toggle { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); min-height: 38px; font-size: 15px; padding: 0 14px; }
+  .map { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); width: 200px; padding: 8px; }
+  .map-title { font-size: 14px; margin-bottom: 4px; }
+  .scalebar { display: none; }
+  .gis-hot .pill, .gis-photo .cam { font-size: 16px; padding: 7px 14px 7px 10px; }
+  .pbox img { max-height: calc(100vh - 96px); }
+  .pbar { bottom: 62px; font-size: 16px; padding: 6px 14px; }
+  .pbar b { font-size: 20px; }
+}
 @media (max-width: 720px) {
   .case { font-size: 24px; }
   .map { width: calc(100vw - 32px); }
@@ -116,6 +143,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
   <div class="scalebar"><i style="width:9.01%"></i>1 公尺</div>
 </section>
 
+<button class="label-toggle" id="labelToggle" type="button" aria-pressed="false">隱藏標籤</button>
 <div class="hint" id="hint">按住拖曳可以四處看；點地上的標籤可以走到下一個房間</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js"></script>
@@ -206,6 +234,30 @@ const map = document.getElementById('map'), tog = document.getElementById('mapTo
 function setMap(open) { map.dataset.closed = String(!open); tog.textContent = open ? '收起平面圖' : '平面圖'; tog.setAttribute('aria-expanded', String(open)); }
 setMap(innerWidth >= 1000 && innerHeight >= 650);
 tog.onclick = () => setMap(map.dataset.closed === 'true');
+// 隱藏標籤：預設顯示；選擇會記在這台裝置（localStorage 不能用時照常運作，只是不記）
+const panoEl = document.getElementById('pano'), labBtn = document.getElementById('labelToggle');
+function setLabels(hide) {
+  panoEl.classList.toggle('nolabel', hide);
+  labBtn.textContent = hide ? '顯示標籤' : '隱藏標籤';
+  labBtn.setAttribute('aria-pressed', String(hide));
+  try { localStorage.setItem('gisNoLabel', hide ? '1' : '0'); } catch (e) {}
+}
+labBtn.onclick = () => setLabels(!panoEl.classList.contains('nolabel'));
+let savedLab = null; try { savedLab = localStorage.getItem('gisNoLabel'); } catch (e) {}
+setLabels(savedLab === '1');
+// 全螢幕只會顯示 360 畫面，所以標題、房間列、平面圖按鈕一起帶進全螢幕；手機支援時進全螢幕就鎖成橫向，離開再解鎖
+const uiHome = [document.querySelector('.head'), document.getElementById('rooms'), document.getElementById('labelToggle'), document.getElementById('mapToggle'), document.getElementById('map')].filter(Boolean);
+function placeUI() {
+  const host = document.fullscreenElement || document.webkitFullscreenElement || null;
+  for (const el of uiHome) { const want = host || document.body; if (el.parentNode !== want) want.appendChild(el); }
+  const o = screen.orientation;
+  if (!o) return;
+  try {
+    if (host && o.lock) o.lock('landscape').catch(() => {});
+    else if (!host && o.unlock) o.unlock();
+  } catch (e) {}
+}
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, placeUI);
 </script>
 
 </body>
