@@ -106,7 +106,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
 .pbox img { max-width: calc(100vw - 32px); max-height: calc(100vh - 150px); object-fit: contain; border-radius: 6px; touch-action: pan-y; user-select: none; -webkit-user-drag: none; }
 .pload { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--ink); font-size: 22px; background: var(--panel); padding: 14px 22px; border-radius: 12px; }
 .pload[hidden] { display: none; }
-.pbar { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--ink); font-size: 20px; line-height: 1.5; padding: 0 16px; }
+.pbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--ink); font-size: 20px; line-height: 1.5; padding: 8px 18px; background: var(--panel); border-radius: 12px; max-width: calc(100vw - 32px); box-sizing: border-box; }
 .pbar b { font-family: var(--f-display); font-size: 24px; }
 .pbar small { display: block; font-size: 15px; color: var(--ink-soft); }
 .pbox button { position: absolute; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; border-radius: 999px; }
@@ -117,6 +117,27 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-
 .pnav.next { right: max(12px, env(safe-area-inset-right, 0px)); }
 .pnav[hidden] { display: none; }
 
+/* 手機橫向（高度不到 500px）：標題與按鈕縮小、提示隱藏，把畫面留給環景；直向不受影響 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .head { top: 8px; left: max(8px, env(safe-area-inset-left, 0px)); max-width: min(300px, calc(100vw - 80px)); padding: 8px 12px; border-radius: 12px; }
+  .logo { height: 30px; margin: 0 0 4px -2px; }
+  .eyebrow { display: none; }
+  .case { font-size: 21px; }
+  .now { font-size: 15px; margin-top: 0; }
+  .mode { margin-top: 6px; gap: 6px; }
+  .mode button { min-height: 36px; font-size: 15px; padding: 0 10px; }
+  .hint { display: none; }
+  .rooms { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .rooms button { min-height: 44px; font-size: 16px; padding: 0 16px; }
+  .label-toggle, .map-toggle { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); min-height: 38px; font-size: 15px; padding: 0 14px; }
+  .map { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); width: 200px; padding: 8px; }
+  .map-title { font-size: 14px; margin-bottom: 4px; }
+  .scalebar { display: none; }
+  .gis-hot .pill, .gis-photo .cam { font-size: 16px; padding: 7px 14px 7px 10px; }
+  .pbox img { max-height: calc(100vh - 96px); }
+  .pbar { bottom: 62px; font-size: 16px; padding: 6px 14px; }
+  .pbar b { font-size: 20px; }
+}
 @media (max-width: 720px) {
   .case { font-size: 24px; }
   .map { width: calc(100vw - 32px); }
